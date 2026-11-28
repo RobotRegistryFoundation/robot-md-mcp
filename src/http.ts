@@ -56,7 +56,7 @@ function identityBlock(parsed: ParsedRobotMd): string {
     meta.manufacturer ? `manufacturer: ${meta.manufacturer}` : null,
     meta.model ? `model: ${meta.model}` : null,
     meta.version ? `version: ${meta.version}` : null,
-    rrn ? `rrn: ${rrn} (https://rcan.dev/r/${rrn})` : null,
+    rrn ? `rrn: ${rrn} (https://robotregistryfoundation.org/r/${rrn})` : null,
   ].filter(Boolean);
   return parts.join(" · ");
 }
