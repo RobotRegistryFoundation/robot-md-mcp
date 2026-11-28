@@ -185,4 +185,25 @@ describe("MCP server", () => {
     const c0 = body.contents[0] as { text?: string };
     expect(String(c0.text)).toContain("Changed!");
   });
+
+  it("links registered RRNs to robotregistryfoundation.org/r/<rrn>", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "mcp-rrn-"));
+    const path = join(dir, "ROBOT.md");
+    const withRrn = readFileSync(fixturePath, "utf8").replace(
+      "  robot_name: test-bot\n",
+      "  robot_name: test-bot\n  rrn: RRN-000000000042\n",
+    );
+    writeFileSync(path, withRrn);
+    const { client } = await connected(path);
+
+    const identity = await client.readResource({ uri: "robot-md://test-bot/identity" });
+    const idText = String((identity.contents[0] as { text?: string }).text);
+    expect(idText).toContain("https://robotregistryfoundation.org/r/RRN-000000000042");
+    expect(idText).not.toContain("rcan.dev/r/");
+
+    const context = await client.readResource({ uri: "robot-md://test-bot/context" });
+    const ctxText = String((context.contents[0] as { text?: string }).text);
+    expect(ctxText).toContain("https://robotregistryfoundation.org/r/RRN-000000000042");
+    expect(ctxText).not.toContain("rcan.dev/r/");
+  });
 });

@@ -41,7 +41,7 @@ function identityBlock(parsed: ParsedRobotMd): string {
   if (md.model) parts.push(`model=${md.model}`);
   if (md.version) parts.push(`version=${md.version}`);
   if (md.device_id) parts.push(`device_id=${md.device_id}`);
-  if (rrn) parts.push(`rrn=${rrn}  resolver=https://rcan.dev/r/${rrn}`);
+  if (rrn) parts.push(`rrn=${rrn}  resolver=https://robotregistryfoundation.org/r/${rrn}`);
   else parts.push("rrn=(unregistered)");
   return parts.join(" · ");
 }
@@ -73,7 +73,7 @@ function claudeContext(parsed: ParsedRobotMd, robotName: string): string {
   return `# Robot context — ${robotName}
 
 ${identityBlock(parsed)}
-${rrn ? `Public resolver: https://rcan.dev/r/${rrn}` : ""}
+${rrn ? `Public resolver: https://robotregistryfoundation.org/r/${rrn}` : ""}
 
 ## Capabilities
 

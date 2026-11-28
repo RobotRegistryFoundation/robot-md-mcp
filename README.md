@@ -15,7 +15,7 @@ This repo is the **agent bridge** — an MCP server that speaks the open [Model 
 | Layer | Piece | What it is |
 |---|---|---|
 | **Declaration** | [ROBOT.md](https://github.com/RobotRegistryFoundation/robot-md) | The file a robot ships at its root. YAML frontmatter + markdown prose. Declares identity, capabilities, safety gates. Spec + Python CLI (`init`, `validate`, `calibrate`, `register`). |
-| **Agent bridge** ← *this* | [robot-md-mcp](https://github.com/RobotRegistryFoundation/robot-md-mcp) | **MCP server** that exposes a `ROBOT.md` as 4 MCP resources (`frontmatter`, `capabilities`, `safety`, `body`) + 2 tools (`validate`, `render`). One `claude mcp add` away. |
+| **Agent bridge** ← *this* | [robot-md-mcp](https://github.com/RobotRegistryFoundation/robot-md-mcp) | **Standalone read-only TypeScript MCP server** (`npx robot-md-mcp`) + HTTP bridge (`robot-md-http`) exposing 6 MCP resources (`identity`, `context`, `frontmatter`, `capabilities`, `safety`, `body`), 3 read-only tools (`validate`, `render`, `doctor_summary`), and 4 prompts — plus the **Claude Code plugin** (`.mcp.json` launches the Python `robot-md mcp` server from `robot-md>=2.0.1` for gateway-mediated motion tools). |
 | **Gateway / Enforcement (Layer 3)** | [robot-md-gateway](https://github.com/RobotRegistryFoundation/robot-md-gateway) | Mandatory exclusive path between agent intent and any actuator. Receives signed RCAN INVOKE envelopes, verifies manifest provenance, applies tier policy + tool allowlist, dispatches to drivers, signs an audit-bundle entry per action. (Renamed from `robot-md-dispatcher` 2026-05.) |
 | **Wire protocol** | [RCAN](https://rcan.dev/spec/) | How robots, gateways, and planners talk. Signed envelopes, LoA enforcement, PQC crypto. Think HTTP for robots. |
 | **Python SDK** | [rcan-py](https://github.com/RobotRegistryFoundation/rcan-py) | `pip install rcan` — `RCANMessage`, `RobotURI`, `ConfidenceGate`, `HiTLGate`, `AuditChain`. |
@@ -25,18 +25,24 @@ This repo is the **agent bridge** — an MCP server that speaks the open [Model 
 
 ## What it does
 
-Reads a local `ROBOT.md` and exposes it to an MCP client as:
+This repository ships **two** complementary surfaces:
 
-- **Resources** — the client can read at will:
-  - `robot-md://<robot_name>/frontmatter` (`application/json`)
-  - `robot-md://<robot_name>/capabilities` (`application/json`)
-  - `robot-md://<robot_name>/safety` (`application/json`)
-  - `robot-md://<robot_name>/body` (`text/markdown`)
-- **Tools** — the client invokes on operator request:
-  - `validate` → `{ ok, summary, errors }`
-  - `render` → canonical YAML of the frontmatter
+1. **Standalone TypeScript read-only MCP server (`npx robot-md-mcp`) & OpenAPI bridge (`npx robot-md-http`)** — zero-Python, read-only inspection for Claude Desktop, Cursor, Codex, Gemini CLI, ChatGPT Actions, or any MCP/HTTP client. Reads a local `ROBOT.md` fresh on every call and exposes:
+   - **6 Resources:**
+     - `robot-md://<robot_name>/identity` (`text/plain`)
+     - `robot-md://<robot_name>/context` (`text/markdown`)
+     - `robot-md://<robot_name>/frontmatter` (`application/json`)
+     - `robot-md://<robot_name>/capabilities` (`application/json`)
+     - `robot-md://<robot_name>/safety` (`application/json`)
+     - `robot-md://<robot_name>/body` (`text/markdown`)
+   - **3 Read-Only Tools:**
+     - `validate` → `{ ok, summary, errors }`
+     - `render` → canonical YAML of the frontmatter
+     - `doctor_summary` → manifest-only health summary
+   - **4 Prompts:** `brief-me`, `check-safety`, `explain-capability`, `manifest-status`
+2. **Claude Code plugin (`robot-md`, `.claude-plugin/plugin.json`)** — bundles the `using-robot-md` skill and launches the **Python `robot-md mcp` server** (`robot-md>=2.0.1`) via `scripts/start-mcp-server.py`, which adds gateway-mediated motion and software stop tools (`execute_capability`, `execute_task`, `estop`, `estop_clear`) routed exclusively through `robot-md-gateway`.
 
-The server re-reads the file on every call. No cache, no watcher, no runtime config.
+The TypeScript server re-reads the file on every call. No cache, no watcher, no runtime config, and no motion tools.
 
 ## Who uses this — three examples
 
